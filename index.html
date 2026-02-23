@@ -830,7 +830,7 @@
 
 <!-- ===================== SCREENS ===================== -->
 
-<!-- LOGIN EMPLEADO -->
+<!-- LOGIN EMPLEADO - PASO 1: USUARIO -->
 <div id="screen-login" class="screen active">
   <div class="login-card">
     <div class="login-logo">
@@ -839,16 +839,35 @@
       <div id="logo-text" style="display:none; font-family:'Montserrat',sans-serif; font-weight:800; font-size:28px; color:var(--navy); letter-spacing:2px;">COMCESA</div>
     </div>
     <div class="login-subtitle">Control de Asistencias</div>
-    <div class="form-group">
-      <label>Usuario</label>
-      <input type="text" id="login-user" placeholder="Ej: Pedro.Lopez" autocomplete="off" autocapitalize="none">
+
+    <!-- PASO 1: Solo el usuario -->
+    <div id="login-step1">
+      <div class="form-group">
+        <label>Usuario</label>
+        <input type="text" id="login-user" placeholder="Ej: Pedro.Lopez" autocomplete="off" autocapitalize="none">
+      </div>
+      <button class="btn-primary" onclick="checkUser()">Continuar →</button>
+      <div class="login-error" id="login-error-step1"></div>
     </div>
-    <div class="form-group">
-      <label>Código Google Authenticator</label>
-      <input type="text" id="login-totp" placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+
+    <!-- PASO 2: Código (se muestra después de validar el usuario) -->
+    <div id="login-step2" style="display:none;">
+      <div style="text-align:center; margin-bottom:20px;">
+        <div style="font-size:40px;">🔐</div>
+        <div style="font-family:'Montserrat',sans-serif; font-weight:700; color:var(--navy); font-size:16px; margin-top:8px;" id="login-welcome-name"></div>
+        <div style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="login-step2-msg"></div>
+      </div>
+      <div class="form-group">
+        <label>Código Google Authenticator</label>
+        <input type="text" id="login-totp" placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code" style="text-align:center; font-size:22px; letter-spacing:6px; font-family:monospace;">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Ingresar</button>
+      <div class="login-error" id="login-error"></div>
+      <div style="margin-top:14px;">
+        <a onclick="backToStep1()" style="font-size:13px; color:var(--silver); cursor:pointer;">← No soy yo, cambiar usuario</a>
+      </div>
     </div>
-    <button class="btn-primary" onclick="doLogin()">Ingresar</button>
-    <div class="login-error" id="login-error">Usuario o código incorrecto.</div>
+
     <div class="admin-link">
       <br>¿Eres administrador? <a onclick="showAdminLogin()">Acceder al panel</a>
     </div>
@@ -918,16 +937,35 @@
            alt="COMCESA" onerror="this.style.display='none'">
     </div>
     <div class="login-subtitle">Panel Administrativo</div>
-    <div class="form-group">
-      <label>Usuario Administrativo</label>
-      <input type="text" id="admin-user" placeholder="gerencia1 / gerencia2 / administrador" autocomplete="off">
+
+    <!-- PASO 1 Admin: Solo usuario -->
+    <div id="admin-step1">
+      <div class="form-group">
+        <label>Usuario</label>
+        <input type="text" id="admin-user" placeholder="Ingresa tu usuario" autocomplete="off" autocapitalize="none">
+      </div>
+      <button class="btn-primary" onclick="checkAdminUser()">Continuar →</button>
+      <div class="login-error" id="admin-error-step1"></div>
     </div>
-    <div class="form-group">
-      <label>Código Google Authenticator</label>
-      <input type="text" id="admin-totp" placeholder="000000" maxlength="6" inputmode="numeric">
+
+    <!-- PASO 2 Admin: Código -->
+    <div id="admin-step2" style="display:none;">
+      <div style="text-align:center; margin-bottom:20px;">
+        <div style="font-size:40px;">🛡️</div>
+        <div style="font-family:'Montserrat',sans-serif; font-weight:700; color:var(--navy); font-size:16px; margin-top:8px;" id="admin-welcome-name"></div>
+        <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">Ingresa el código de Google Authenticator</div>
+      </div>
+      <div class="form-group">
+        <label>Código Google Authenticator</label>
+        <input type="text" id="admin-totp" placeholder="000000" maxlength="6" inputmode="numeric" style="text-align:center; font-size:22px; letter-spacing:6px; font-family:monospace;">
+      </div>
+      <button class="btn-primary" onclick="doAdminLogin()">Ingresar al Panel</button>
+      <div class="login-error" id="admin-error"></div>
+      <div style="margin-top:14px;">
+        <a onclick="backToAdminStep1()" style="font-size:13px; color:var(--silver); cursor:pointer;">← Cambiar usuario</a>
+      </div>
     </div>
-    <button class="btn-primary" onclick="doAdminLogin()">Ingresar al Panel</button>
-    <div class="login-error" id="admin-error">Credenciales incorrectas.</div>
+
     <div class="admin-link"><br><a onclick="showScreen('screen-login')">← Volver al acceso de empleados</a></div>
   </div>
 </div>
@@ -1077,8 +1115,8 @@
 // CONFIGURACIÓN PRINCIPAL - EDITAR ANTES DE DESPLEGAR
 // ===================================================
 const CONFIG = {
-  // URL del Google Apps Script Web App 
-  GOOGLE_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbymbMdIW1TjkYvOmN73CV_VIvg3_FNgGU3869E0gWe7mcca3DkM-NcyieI46lrQImb7/exec',
+  // URL del Google Apps Script Web App (copiar de Google Sheets deployment)
+  GOOGLE_SCRIPT_URL: 'https://script.google.com/macros/s/AQUI_VA_TU_URL_DE_DEPLOYMENT/exec',
   
   // Tolerancias en minutos
   TOLERANCIA_ENTRADA: 5,
@@ -1238,58 +1276,114 @@ async function apiPost(action, data = {}) {
 }
 
 // ===================================================
-// LOGIN EMPLEADO
+// LOGIN EMPLEADO - FLUJO DE DOS PASOS
 // ===================================================
-async function doLogin() {
+
+let loginTempData = null; // Guarda datos temporales entre paso 1 y 2
+
+async function checkUser() {
   const username = document.getElementById('login-user').value.trim();
-  const totpCode = document.getElementById('login-totp').value.trim();
-  const errEl = document.getElementById('login-error');
+  const errEl = document.getElementById('login-error-step1');
   errEl.style.display = 'none';
 
-  if (!username || !totpCode) {
-    showError(errEl, 'Completa todos los campos.');
+  if (!username) {
+    showError(errEl, 'Por favor ingresa tu usuario.');
     return;
   }
 
   if (!EMPLOYEES[username]) {
-    showError(errEl, 'Usuario no encontrado. Verifica el formato: Nombre.Apellido');
+    showError(errEl, 'Usuario no encontrado. Verifica que escribiste correctamente. Ejemplo: Pedro.Lopez');
     return;
   }
 
   showLoader();
-
   try {
-    // Obtener o crear el secret TOTP desde Google Sheets
     const res = await apiCall('getSecret', { username });
+    hideLoader();
 
     if (res.status === 'error') {
-      hideLoader();
-      showError(errEl, 'Error de conexión con el servidor.');
+      showError(errEl, 'Error de conexión con el servidor. Intenta de nuevo.');
       return;
     }
 
-    const secret = res.secret;
-    const isNew = res.isNew;
+    loginTempData = {
+      username,
+      secret: res.secret,
+      isNew: res.isNew,
+    };
 
+    // Pasar al paso 2
+    document.getElementById('login-step1').style.display = 'none';
+    document.getElementById('login-step2').style.display = 'block';
+    document.getElementById('login-welcome-name').textContent = '¡Hola, ' + EMPLOYEES[username].nombre + '!';
+    
+    if (res.isNew) {
+      document.getElementById('login-step2-msg').textContent = 'Es tu primera vez. Ingresa cualquier código para ver tu QR de configuración.';
+    } else {
+      document.getElementById('login-step2-msg').textContent = 'Ingresa el código de 6 dígitos de tu app Google Authenticator.';
+    }
+
+    document.getElementById('login-totp').value = '';
+    document.getElementById('login-totp').focus();
+
+  } catch (e) {
+    hideLoader();
+    showError(errEl, 'Error de conexión. Verifica tu internet.');
+    console.error(e);
+  }
+}
+
+function backToStep1() {
+  loginTempData = null;
+  document.getElementById('login-step2').style.display = 'none';
+  document.getElementById('login-step1').style.display = 'block';
+  document.getElementById('login-totp').value = '';
+  document.getElementById('login-error').style.display = 'none';
+}
+
+async function doLogin() {
+  const totpCode = document.getElementById('login-totp').value.trim();
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+
+  if (!totpCode || totpCode.length !== 6) {
+    showError(errEl, 'El código debe tener 6 dígitos.');
+    return;
+  }
+
+  if (!loginTempData) {
+    showError(errEl, 'Sesión expirada, vuelve a ingresar tu usuario.');
+    return;
+  }
+
+  const { username, secret, isNew } = loginTempData;
+
+  if (isNew) {
+    // Primera vez: mostrar QR sin verificar código (el código aún no existe)
+    currentUser = { username, ...EMPLOYEES[username], secret };
+    showQR(username, currentUser.nombre, secret);
+    return;
+  }
+
+  showLoader();
+  try {
     const valid = await verifyTOTP(secret, totpCode);
     hideLoader();
 
     if (!valid) {
-      showError(errEl, 'Código de Google Authenticator incorrecto o expirado.');
+      showError(errEl, 'Código incorrecto o expirado. Verifica tu app Google Authenticator.');
+      document.getElementById('login-totp').value = '';
+      document.getElementById('login-totp').focus();
       return;
     }
 
     currentUser = { username, ...EMPLOYEES[username], secret };
+    loginTempData = null;
+    goToEmployee();
 
-    if (isNew) {
-      // Mostrar QR para configurar Authenticator
-      showQR(username, currentUser.nombre, secret);
-    } else {
-      goToEmployee();
-    }
   } catch (e) {
     hideLoader();
-    showError(errEl, 'Error de conexión. Verifica tu internet.');
+    showError(errEl, 'Error de conexión. Intenta de nuevo.');
     console.error(e);
   }
 }
@@ -1564,46 +1658,113 @@ function logout() {
 }
 
 // ===================================================
-// ADMIN LOGIN
+// ADMIN LOGIN - FLUJO DE DOS PASOS
 // ===================================================
+let adminTempData = null;
+
 function showAdminLogin() {
   document.getElementById('admin-user').value = '';
   document.getElementById('admin-totp').value = '';
+  document.getElementById('admin-error-step1').style.display = 'none';
   document.getElementById('admin-error').style.display = 'none';
+  document.getElementById('admin-step1').style.display = 'block';
+  document.getElementById('admin-step2').style.display = 'none';
   showScreen('screen-admin-login');
 }
 
-async function doAdminLogin() {
+function backToAdminStep1() {
+  adminTempData = null;
+  document.getElementById('admin-step2').style.display = 'none';
+  document.getElementById('admin-step1').style.display = 'block';
+  document.getElementById('admin-totp').value = '';
+  document.getElementById('admin-error').style.display = 'none';
+}
+
+async function checkAdminUser() {
   const username = document.getElementById('admin-user').value.trim().toLowerCase();
-  const totpCode = document.getElementById('admin-totp').value.trim();
-  const errEl = document.getElementById('admin-error');
+  const errEl = document.getElementById('admin-error-step1');
   errEl.style.display = 'none';
 
+  if (!username) {
+    showError(errEl, 'Por favor ingresa tu usuario.');
+    return;
+  }
+
   if (!ADMINS[username]) {
-    showError(errEl, 'Usuario administrativo no encontrado.');
+    // Mensaje genérico para no revelar qué usuarios existen
+    showError(errEl, 'Usuario no reconocido. Verifica tus credenciales.');
     return;
   }
 
   showLoader();
   try {
     const res = await apiCall('getSecret', { username: 'admin_' + username });
-    const secret = res.secret;
+    hideLoader();
+
+    if (res.status === 'error') {
+      showError(errEl, 'Error de conexión. Intenta de nuevo.');
+      return;
+    }
+
+    adminTempData = { username, secret: res.secret, isNew: res.isNew };
+
+    document.getElementById('admin-step1').style.display = 'none';
+    document.getElementById('admin-step2').style.display = 'block';
+    document.getElementById('admin-welcome-name').textContent = ADMINS[username].nombre;
+
+    if (res.isNew) {
+      document.getElementById('admin-step2').querySelector('div > div:last-child').textContent =
+        'Primera vez. Ingresa cualquier código para ver tu QR de configuración.';
+    }
+
+    document.getElementById('admin-totp').value = '';
+    document.getElementById('admin-totp').focus();
+
+  } catch (e) {
+    hideLoader();
+    showError(errEl, 'Error de conexión.');
+    console.error(e);
+  }
+}
+
+async function doAdminLogin() {
+  const totpCode = document.getElementById('admin-totp').value.trim();
+  const errEl = document.getElementById('admin-error');
+  errEl.style.display = 'none';
+
+  if (!totpCode || totpCode.length !== 6) {
+    showError(errEl, 'El código debe tener 6 dígitos.');
+    return;
+  }
+
+  if (!adminTempData) {
+    showError(errEl, 'Sesión expirada. Vuelve a ingresar tu usuario.');
+    return;
+  }
+
+  const { username, secret, isNew } = adminTempData;
+
+  if (isNew) {
+    currentAdmin = { username, ...ADMINS[username], secret };
+    adminTempData = null;
+    showQRAdmin(username, ADMINS[username].nombre, secret);
+    return;
+  }
+
+  showLoader();
+  try {
     const valid = await verifyTOTP(secret, totpCode);
     hideLoader();
 
     if (!valid) {
-      showError(errEl, 'Código de Google Authenticator incorrecto.');
-      return;
-    }
-
-    if (res.isNew) {
-      // Mostrar QR para admin
-      currentAdmin = { username, ...ADMINS[username], secret };
-      showQRAdmin(username, ADMINS[username].nombre, secret);
+      showError(errEl, 'Código incorrecto. Verifica tu app Google Authenticator.');
+      document.getElementById('admin-totp').value = '';
+      document.getElementById('admin-totp').focus();
       return;
     }
 
     currentAdmin = { username, ...ADMINS[username], secret };
+    adminTempData = null;
     showAdminPanel();
 
   } catch (e) {
@@ -1803,8 +1964,9 @@ function showToast(msg, type = '') {
 }
 
 // Enter key handlers
+document.getElementById('login-user').addEventListener('keydown', e => { if (e.key === 'Enter') checkUser(); });
 document.getElementById('login-totp').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-document.getElementById('login-user').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('login-totp').focus(); });
+document.getElementById('admin-user').addEventListener('keydown', e => { if (e.key === 'Enter') checkAdminUser(); });
 document.getElementById('admin-totp').addEventListener('keydown', e => { if (e.key === 'Enter') doAdminLogin(); });
 document.getElementById('renew-totp').addEventListener('keydown', e => { if (e.key === 'Enter') renewSession(); });
 </script>
