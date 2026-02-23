@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COMCESA – Control de Asistencias</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Open+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --navy: #1B3A6B;
+    --navy-dark: #122951;
+    --navy-light: #254d8f;
+    --silver: #8C9BB5;
+    --silver-light: #D6DCE8;
+    --white: #FFFFFF;
+    --bg: #EEF1F7;
+    --success: #28A745;
+    --danger: #DC3545;
+    --warning: #FFC107;
+    --text: #1a2540;
+    --text-muted: #6b7a99;
+    --shadow: 0 4px 24px rgba(27,58,107,0.13);
+    --radius: 12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Open Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ========== SCREENS ========== */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; }
+
+  /* ========== LOGIN SCREEN ========== */
+  #screen-login {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 50%, var(--navy-light) 100%);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .login-card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--navy), var(--navy-light));
+  }
+
+  .login-logo {
+    width: 220px;
+    margin: 0 auto 8px;
+  }
+
+  .login-logo img { width: 100%; }
+
+  .login-subtitle {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--silver);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  .form-group {
+    margin-bottom: 18px;
+    text-align: left;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 2px solid var(--silver-light);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: 'Open Sans', sans-serif;
+    color: var(--text);
+    transition: border-color 0.2s;
+    outline: none;
+    background: #fafbfd;
+  }
+
+  .form-group input:focus {
+    border-color: var(--navy);
+    background: var(--white);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    color: var(--white);
+    border: none;
+    border-radius: 10px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(27,58,107,0.35); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .login-error {
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+    font-weight: 600;
+  }
+
+  .admin-link {
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--silver);
+  }
+
+  .admin-link a {
+    color: var(--navy);
+    cursor: pointer;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  /* ========== QR SETUP SCREEN ========== */
+  #screen-qr {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .qr-card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+
+  .qr-card h2 {
+    font-family: 'Montserrat', sans-serif;
+    color: var(--navy);
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+
+  .qr-card p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  #qrcode-container {
+    display: inline-block;
+    padding: 16px;
+    background: #fff;
+    border: 3px solid var(--silver-light);
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+
+  .secret-box {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: monospace;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--navy);
+    font-weight: 700;
+    margin-bottom: 24px;
+    border: 2px dashed var(--silver-light);
+  }
+
+  .steps-list {
+    text-align: left;
+    background: #f0f4ff;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+
+  .steps-list p { font-size: 13px; color: var(--text); margin-bottom: 6px; line-height: 1.5; }
+  .steps-list p:last-child { margin-bottom: 0; }
+  .steps-list strong { color: var(--navy); }
+
+  /* ========== EMPLOYEE PANEL ========== */
+  #screen-employee {
+    flex-direction: column;
+    background: var(--bg);
+  }
+
+  .emp-header {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+
+  .emp-header-logo img { height: 48px; filter: brightness(0) invert(1); }
+
+  .emp-header-info {
+    text-align: right;
+    color: var(--white);
+  }
+
+  .emp-header-info .emp-name {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+  }
+
+  .emp-header-info .emp-schedule {
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    margin-top: 2px;
+  }
+
+  .btn-logout {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: var(--white);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Open Sans', sans-serif;
+    transition: background 0.2s;
+    margin-left: 20px;
+  }
+
+  .btn-logout:hover { background: rgba(255,255,255,0.25); }
+
+  .emp-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+  }
+
+  .emp-card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .emp-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--navy), var(--navy-light));
+  }
+
+  .emp-datetime {
+    font-family: 'Montserrat', sans-serif;
+    margin-bottom: 28px;
+  }
+
+  .emp-time {
+    font-size: 56px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+
+  .emp-date {
+    font-size: 14px;
+    color: var(--silver);
+    margin-top: 6px;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+
+  .emp-status-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 28px;
+    font-family: 'Montserrat', sans-serif;
+  }
+
+  .badge-pending { background: #fff3cd; color: #856404; }
+  .badge-in { background: #d1e7dd; color: #0a5738; }
+  .badge-done { background: #cfe2ff; color: #084298; }
+
+  .action-buttons {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .btn-action {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-action span.icon { font-size: 24px; }
+
+  .btn-entrada {
+    background: linear-gradient(135deg, #28A745 0%, #20c997 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(40,167,69,0.3);
+  }
+
+  .btn-entrada:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(40,167,69,0.4); }
+
+  .btn-salida {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(27,58,107,0.3);
+  }
+
+  .btn-salida:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(27,58,107,0.4); }
+
+  .btn-action:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .session-timer {
+    font-size: 12px;
+    color: var(--silver);
+    margin-top: 8px;
+  }
+
+  .session-timer span { color: var(--danger); font-weight: 700; }
+
+  /* ========== ADMIN PANEL ========== */
+  #screen-admin {
+    flex-direction: column;
+    background: var(--bg);
+  }
+
+  .admin-header {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .admin-header-logo img { height: 44px; filter: brightness(0) invert(1); }
+
+  .admin-header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: white;
+  }
+
+  .admin-role-badge {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Montserrat', sans-serif;
+  }
+
+  .admin-body { padding: 28px 32px; }
+
+  .admin-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 24px;
+  }
+
+  .filters-card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 160px;
+  }
+
+  .filter-group label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .filter-group input,
+  .filter-group select {
+    padding: 10px 14px;
+    border: 2px solid var(--silver-light);
+    border-radius: 9px;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    background: #fafbfd;
+    font-family: 'Open Sans', sans-serif;
+    transition: border-color 0.2s;
+  }
+
+  .filter-group input:focus,
+  .filter-group select:focus { border-color: var(--navy); background: white; }
+
+  .search-wrapper {
+    position: relative;
+  }
+
+  .search-wrapper input { padding-left: 38px; }
+
+  .search-wrapper .lupa {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--silver);
+    font-size: 15px;
+  }
+
+  .filter-actions {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .btn-filter {
+    padding: 10px 20px;
+    border-radius: 9px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .btn-filter-apply {
+    background: var(--navy);
+    color: white;
+  }
+
+  .btn-filter-apply:hover { background: var(--navy-light); }
+
+  .btn-filter-today {
+    background: var(--success);
+    color: white;
+  }
+
+  .btn-filter-today:hover { background: #218838; }
+
+  .btn-filter-export {
+    background: #1d6f42;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-filter-export:hover { background: #155133; }
+
+  .btn-filter-history {
+    background: var(--navy-light);
+    color: white;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--white);
+    border-radius: 14px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+    border-left: 5px solid var(--navy);
+  }
+
+  .stat-card.green { border-left-color: var(--success); }
+  .stat-card.yellow { border-left-color: var(--warning); }
+  .stat-card.red { border-left-color: var(--danger); }
+
+  .stat-value {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .table-card {
+    background: var(--white);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .table-header {
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--bg);
+  }
+
+  .table-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--navy);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background: #f4f6fb;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #f0f2f8;
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover { background: #f7f9ff; }
+  tbody tr:last-child { border-bottom: none; }
+
+  tbody td {
+    padding: 13px 16px;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'Montserrat', sans-serif;
+  }
+
+  .tag-ok { background: #d1e7dd; color: #0a5738; }
+  .tag-tarde { background: #fff3cd; color: #856404; }
+  .tag-anticipada { background: #ffe5d0; color: #8b3700; }
+  .tag-ausente { background: #f8d7da; color: #842029; }
+  .tag-pendiente { background: #e2e8f8; color: var(--navy); }
+
+  /* ========== POPUP / MODAL ========== */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(18,41,81,0.65);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+
+  .overlay.show { display: flex; }
+
+  .modal {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 36px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.3);
+    position: relative;
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .modal h3 {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .modal p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 20px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .modal textarea {
+    width: 100%;
+    padding: 14px;
+    border: 2px solid var(--silver-light);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: 'Open Sans', sans-serif;
+    resize: vertical;
+    min-height: 100px;
+    outline: none;
+    color: var(--text);
+    transition: border-color 0.2s;
+  }
+
+  .modal textarea:focus { border-color: var(--navy); }
+
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .btn-cancel {
+    flex: 1;
+    padding: 12px;
+    background: var(--bg);
+    border: 2px solid var(--silver-light);
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-family: 'Montserrat', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-cancel:hover { background: var(--silver-light); }
+
+  .btn-confirm {
+    flex: 2;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-weight: 700;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .btn-confirm:hover { opacity: 0.9; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--navy);
+    color: white;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+    z-index: 2000;
+    transition: transform 0.3s ease;
+    box-shadow: 0 8px 24px rgba(27,58,107,0.4);
+    max-width: 400px;
+    text-align: center;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  .toast.warning { background: #cc8500; }
+
+  /* Loader */
+  .loader-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(18,41,81,0.5);
+    z-index: 3000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .loader-overlay.show { display: flex; }
+
+  .loader {
+    width: 50px;
+    height: 50px;
+    border: 5px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Session timeout modal */
+  #modal-session-expired .modal {
+    border-top: 5px solid var(--warning);
+  }
+
+  /* Admin login modal */
+  #screen-admin-login {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .no-records {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-muted);
+  }
+
+  .no-records .icon { font-size: 48px; margin-bottom: 12px; }
+  .no-records p { font-size: 15px; }
+
+  @media (max-width: 600px) {
+    .admin-body { padding: 16px; }
+    .emp-time { font-size: 40px; }
+    .action-buttons { flex-direction: column; }
+    .filter-actions { flex-wrap: wrap; }
+    .filters-card { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== SCREENS ===================== -->
+
+<!-- LOGIN EMPLEADO -->
+<div id="screen-login" class="screen active">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="https://th.bing.com/th/id/OIP.FWDv-1kVSpV5Dz_OMAu4IgHaBo?o=7&rm=3&rs=1&pid=ImgDetMain" 
+           alt="COMCESA" onerror="this.style.display='none'; document.getElementById('logo-text').style.display='block'">
+      <div id="logo-text" style="display:none; font-family:'Montserrat',sans-serif; font-weight:800; font-size:28px; color:var(--navy); letter-spacing:2px;">COMCESA</div>
+    </div>
+    <div class="login-subtitle">Control de Asistencias</div>
+    <div class="form-group">
+      <label>Usuario</label>
+      <input type="text" id="login-user" placeholder="Ej: Pedro.Lopez" autocomplete="off" autocapitalize="none">
+    </div>
+    <div class="form-group">
+      <label>Código Google Authenticator</label>
+      <input type="text" id="login-totp" placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Ingresar</button>
+    <div class="login-error" id="login-error">Usuario o código incorrecto.</div>
+    <div class="admin-link">
+      <br>¿Eres administrador? <a onclick="showAdminLogin()">Acceder al panel</a>
+    </div>
+  </div>
+</div>
+
+<!-- QR SETUP SCREEN -->
+<div id="screen-qr" class="screen">
+  <div class="qr-card">
+    <h2>⚙️ Configuración Google Authenticator</h2>
+    <p>Hola <strong id="qr-name"></strong>, es la primera vez que ingresas.<br>Escanea el QR con la app <strong>Google Authenticator</strong>.</p>
+    <div id="qrcode-container"><div id="qrcode"></div></div>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">O ingresa este código manualmente:</p>
+    <div class="secret-box" id="qr-secret"></div>
+    <div class="steps-list">
+      <p><strong>1.</strong> Descarga <strong>Google Authenticator</strong> en tu teléfono.</p>
+      <p><strong>2.</strong> Abre la app → toca <strong>"+"</strong> → <strong>"Escanear código QR"</strong>.</p>
+      <p><strong>3.</strong> Escanea el código de arriba.</p>
+      <p><strong>4.</strong> La app mostrará un código de 6 dígitos que cambia cada 30 segundos.</p>
+    </div>
+    <button class="btn-primary" onclick="goToEmployee()">Ya configuré mi Google Authenticator ✓</button>
+  </div>
+</div>
+
+<!-- EMPLOYEE PANEL -->
+<div id="screen-employee" class="screen">
+  <div class="emp-header">
+    <div class="emp-header-logo">
+      <img src="https://th.bing.com/th/id/OIP.FWDv-1kVSpV5Dz_OMAu4IgHaBo?o=7&rm=3&rs=1&pid=ImgDetMain" 
+           alt="COMCESA" onerror="this.textContent='COMCESA'; this.style.cssText='color:white;font-family:Montserrat;font-weight:800;font-size:22px'">
+    </div>
+    <div style="display:flex; align-items:center;">
+      <div class="emp-header-info">
+        <div class="emp-name" id="emp-header-name"></div>
+        <div class="emp-schedule" id="emp-header-schedule"></div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
+    </div>
+  </div>
+  <div class="emp-body">
+    <div class="emp-card">
+      <div class="emp-datetime">
+        <div class="emp-time" id="emp-time">00:00:00</div>
+        <div class="emp-date" id="emp-date"></div>
+      </div>
+      <div class="emp-status-badge badge-pending" id="emp-status">Sin marcar hoy</div>
+      <div class="action-buttons">
+        <button class="btn-action btn-entrada" id="btn-entrada" onclick="marcarEntrada()">
+          <span class="icon">🟢</span>
+          Marcar Entrada
+        </button>
+        <button class="btn-action btn-salida" id="btn-salida" onclick="marcarSalida()">
+          <span class="icon">🔵</span>
+          Marcar Salida
+        </button>
+      </div>
+      <div class="session-timer">Sesión expira en: <span id="session-countdown">2:00</span> min</div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="screen-admin-login" class="screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="https://th.bing.com/th/id/OIP.FWDv-1kVSpV5Dz_OMAu4IgHaBo?o=7&rm=3&rs=1&pid=ImgDetMain" 
+           alt="COMCESA" onerror="this.style.display='none'">
+    </div>
+    <div class="login-subtitle">Panel Administrativo</div>
+    <div class="form-group">
+      <label>Usuario Administrativo</label>
+      <input type="text" id="admin-user" placeholder="gerencia1 / gerencia2 / administrador" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Código Google Authenticator</label>
+      <input type="text" id="admin-totp" placeholder="000000" maxlength="6" inputmode="numeric">
+    </div>
+    <button class="btn-primary" onclick="doAdminLogin()">Ingresar al Panel</button>
+    <div class="login-error" id="admin-error">Credenciales incorrectas.</div>
+    <div class="admin-link"><br><a onclick="showScreen('screen-login')">← Volver al acceso de empleados</a></div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="screen-admin" class="screen">
+  <div class="admin-header">
+    <div class="admin-header-logo">
+      <img src="https://th.bing.com/th/id/OIP.FWDv-1kVSpV5Dz_OMAu4IgHaBo?o=7&rm=3&rs=1&pid=ImgDetMain" 
+           alt="COMCESA" onerror="this.textContent='COMCESA'; this.style.cssText='color:white;font-family:Montserrat;font-weight:800;font-size:22px'">
+    </div>
+    <div class="admin-header-right">
+      <div class="admin-role-badge" id="admin-role-badge">Administrador</div>
+      <button class="btn-logout" onclick="adminLogout()">Cerrar Sesión</button>
+    </div>
+  </div>
+  <div class="admin-body">
+    <div class="admin-title">📊 Historial de Asistencias</div>
+
+    <!-- Stats -->
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card green">
+        <div class="stat-value" id="stat-presentes">–</div>
+        <div class="stat-label">Presentes hoy</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-value" id="stat-tardanzas">–</div>
+        <div class="stat-label">Tardanzas</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-value" id="stat-ausentes">–</div>
+        <div class="stat-label">Ausentes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">26</div>
+        <div class="stat-label">Total empleados</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-card">
+      <div class="filter-group">
+        <label>Fecha desde</label>
+        <input type="date" id="filter-from" onchange="applyFilters()">
+      </div>
+      <div class="filter-group">
+        <label>Fecha hasta</label>
+        <input type="date" id="filter-to" onchange="applyFilters()">
+      </div>
+      <div class="filter-group" style="min-width:200px">
+        <label>🔍 Buscar empleado</label>
+        <div class="search-wrapper">
+          <span class="lupa">🔍</span>
+          <input type="text" id="filter-name" placeholder="Escriba el nombre..." oninput="applyFilters()">
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-filter btn-filter-today" onclick="filterToday()">📅 Hoy</button>
+        <button class="btn-filter btn-filter-history" onclick="filterAll()">📂 Todo</button>
+        <button class="btn-filter btn-filter-apply" onclick="applyFilters()">Aplicar</button>
+        <button class="btn-filter btn-filter-export" onclick="exportExcel()">
+          <span>📥</span> Exportar Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title">Registros de Asistencia</div>
+        <div style="font-size:13px; color:var(--text-muted)" id="records-count"></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="attendance-table">
+          <thead>
+            <tr>
+              <th>Empleado</th>
+              <th>Fecha</th>
+              <th>Entrada</th>
+              <th>Est. Entrada</th>
+              <th>Salida</th>
+              <th>Est. Salida</th>
+              <th>Justificación</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr>
+              <td colspan="7">
+                <div class="no-records">
+                  <div class="icon">⏳</div>
+                  <p>Cargando datos...</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Justificación tardanza / salida anticipada -->
+<div class="overlay" id="modal-justificacion">
+  <div class="modal">
+    <div class="modal-icon" id="modal-just-icon">⚠️</div>
+    <h3 id="modal-just-title">Llegada tarde</h3>
+    <p id="modal-just-msg">Estás marcando entrada fuera del horario permitido. Por favor justifica:</p>
+    <textarea id="modal-just-text" placeholder="Escribe aquí la razón..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cancelJustificacion()">Cancelar</button>
+      <button class="btn-confirm" onclick="confirmJustificacion()">Confirmar y Marcar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Session expired -->
+<div class="overlay" id="modal-session-expired">
+  <div class="modal" style="text-align:center">
+    <div class="modal-icon">⏰</div>
+    <h3>Sesión expirada</h3>
+    <p>Por seguridad tu sesión ha terminado. Ingresa un nuevo código de Google Authenticator para continuar.</p>
+    <div class="form-group" style="text-align:left">
+      <label>Código Google Authenticator</label>
+      <input type="text" id="renew-totp" placeholder="000000" maxlength="6" inputmode="numeric" style="width:100%;padding:13px 16px;border:2px solid var(--silver-light);border-radius:10px;font-size:18px;text-align:center;outline:none;font-family:monospace">
+    </div>
+    <div class="login-error" id="renew-error" style="text-align:center">Código incorrecto.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="logout()">Cerrar Sesión</button>
+      <button class="btn-confirm" onclick="renewSession()">Renovar Sesión</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loader -->
+<div class="loader-overlay" id="loader">
+  <div class="loader"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+// ===================================================
+// CONFIGURACIÓN PRINCIPAL - EDITAR ANTES DE DESPLEGAR
+// ===================================================
+const CONFIG = {
+  // URL del Google Apps Script Web App 
+  GOOGLE_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbymbMdIW1TjkYvOmN73CV_VIvg3_FNgGU3869E0gWe7mcca3DkM-NcyieI46lrQImb7/exec',
+  
+  // Tolerancias en minutos
+  TOLERANCIA_ENTRADA: 5,
+  TOLERANCIA_SALIDA: 10,
+  
+  // Tiempo de sesión en segundos (2 minutos)
+  SESSION_TIMEOUT: 120,
+};
+
+// ===================================================
+// EMPLEADOS - username => { nombre, horario, secret TOTP }
+// Los secrets TOTP se generan en Google Sheets al registrar
+// ===================================================
+const EMPLOYEES = {
+  'Erick.Garcia': { nombre: 'Erick Garcia', email: 'csr@comcesa.net', entrada: '07:00', salida_lj: '17:00', salida_v: '16:00' },
+  'Bethzabe.DeLaRoca': { nombre: 'Bethzabe De La Roca', email: 'bdelaroca@comcesa.net', entrada: '07:00', salida_lj: '17:00', salida_v: '16:00' },
+  'Ricardo.Widmann': { nombre: 'Ricardo Widmann', email: 'ricardo@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Walter.Widmann': { nombre: 'Walter Widmann', email: 'walter@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Roniel.Chacon': { nombre: 'Roniel Chacon', email: 'roniel@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Josue.Rodriguez': { nombre: 'Josue Rodriguez', email: 'josue@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Rosa.Gomez': { nombre: 'Rosa Gomez', email: 'rosa@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Jorge.Mendez': { nombre: 'Jorge Mendez', email: 'jdavid@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Benjamin.Perez': { nombre: 'Benjamin Perez', email: 'benjamin@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Gabriela.Vazquez': { nombre: 'Gabriela Vazquez', email: 'gabriela@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Dulce.Guzman': { nombre: 'Dulce Guzman', email: 'dulce@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Teresa.Aifan': { nombre: 'Teresa Aifan', email: '', entrada: '07:30', salida_lj: '17:30', salida_v: '16:30' },
+  'William.Camey': { nombre: 'William Camey', email: 'joel@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Jonas.Ixcoy': { nombre: 'Jonas Ixcoy', email: '', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Rodolfo.Xuya': { nombre: 'Rodolfo Xuya', email: '', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Erick.Muy': { nombre: 'Erick Muy', email: 'erick@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Luz.DeLeon': { nombre: 'Luz De Leon', email: 'luz@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Karla.Lopez': { nombre: 'Karla Lopez', email: 'yanira@comcesa.net', entrada: '07:30', salida_lj: '17:30', salida_v: '16:30' },
+  'Benigno.DeLeon': { nombre: 'Benigno De Leon', email: 'benigno@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Juan.Rodriguez': { nombre: 'Juan Rodriguez', email: 'juanjose@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Manuel.Avila': { nombre: 'Manuel Avila', email: 'manuel@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Christian.Valencia': { nombre: 'Christian Valencia', email: 'asesor4@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Hever.Rian': { nombre: 'Hever Rian', email: 'hever@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'William.Palacios': { nombre: 'William Palacios', email: 'william@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Maria.Rosales': { nombre: 'Maria Rosales', email: 'maria@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+  'Sergio.Garcia': { nombre: 'Sergio Garcia', email: 'sergio@comcesa.net', entrada: '08:00', salida_lj: '18:00', salida_v: '17:00' },
+};
+
+// Usuarios administrativos (username => { nombre, rol })
+// Los secrets TOTP de admins también se guardan en Google Sheets
+const ADMINS = {
+  'gerencia1': { nombre: 'Gerencia General I', rol: 'Gerencia 1' },
+  'gerencia2': { nombre: 'Gerencia General II', rol: 'Gerencia 2' },
+  'administrador': { nombre: 'Administrador del Sistema', rol: 'Administrador' },
+};
+
+// ===================================================
+// ESTADO GLOBAL
+// ===================================================
+let currentUser = null;
+let currentAdmin = null;
+let sessionTimer = null;
+let sessionSeconds = CONFIG.SESSION_TIMEOUT;
+let pendingAction = null; // 'entrada' | 'salida'
+let pendingJustificacion = '';
+let allRecords = [];
+let clockInterval = null;
+
+// ===================================================
+// TOTP (Time-based One-Time Password) - RFC 6238
+// Implementación nativa en el navegador sin librerías externas
+// ===================================================
+async function generateTOTP(secret, timeStep = 30) {
+  const base32Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const secretBytes = [];
+  const cleanSecret = secret.toUpperCase().replace(/\s/g, '');
+  
+  let buffer = 0, bitsLeft = 0;
+  for (const char of cleanSecret) {
+    const val = base32Chars.indexOf(char);
+    if (val < 0) continue;
+    buffer = (buffer << 5) | val;
+    bitsLeft += 5;
+    if (bitsLeft >= 8) {
+      bitsLeft -= 8;
+      secretBytes.push((buffer >> bitsLeft) & 0xFF);
+    }
+  }
+  
+  const keyBytes = new Uint8Array(secretBytes);
+  const counter = Math.floor(Date.now() / 1000 / timeStep);
+  const counterBytes = new Uint8Array(8);
+  let temp = counter;
+  for (let i = 7; i >= 0; i--) {
+    counterBytes[i] = temp & 0xFF;
+    temp = Math.floor(temp / 256);
+  }
+  
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const hmac = await crypto.subtle.sign('HMAC', key, counterBytes);
+  const hmacBytes = new Uint8Array(hmac);
+  
+  const offset = hmacBytes[19] & 0x0F;
+  const code = ((hmacBytes[offset] & 0x7F) << 24) |
+               ((hmacBytes[offset + 1] & 0xFF) << 16) |
+               ((hmacBytes[offset + 2] & 0xFF) << 8) |
+               (hmacBytes[offset + 3] & 0xFF);
+  
+  return String(code % 1000000).padStart(6, '0');
+}
+
+async function verifyTOTP(secret, inputCode) {
+  // Verifica el código actual y el anterior/siguiente (ventana ±1 para desfase de reloj)
+  const now = Math.floor(Date.now() / 1000 / 30);
+  for (let delta = -1; delta <= 1; delta++) {
+    const counter = now + delta;
+    const counterBytes = new Uint8Array(8);
+    let temp = counter;
+    for (let i = 7; i >= 0; i--) { counterBytes[i] = temp & 0xFF; temp = Math.floor(temp / 256); }
+    
+    const base32Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    const secretBytes = [];
+    const cleanSecret = secret.toUpperCase().replace(/\s/g, '');
+    let buffer = 0, bitsLeft = 0;
+    for (const char of cleanSecret) {
+      const val = base32Chars.indexOf(char);
+      if (val < 0) continue;
+      buffer = (buffer << 5) | val;
+      bitsLeft += 5;
+      if (bitsLeft >= 8) { bitsLeft -= 8; secretBytes.push((buffer >> bitsLeft) & 0xFF); }
+    }
+    
+    const keyBytes = new Uint8Array(secretBytes);
+    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const hmac = await crypto.subtle.sign('HMAC', key, counterBytes);
+    const hmacBytes = new Uint8Array(hmac);
+    const offset = hmacBytes[19] & 0x0F;
+    const code = ((hmacBytes[offset] & 0x7F) << 24) |
+                 ((hmacBytes[offset+1] & 0xFF) << 16) |
+                 ((hmacBytes[offset+2] & 0xFF) << 8) |
+                 (hmacBytes[offset+3] & 0xFF);
+    const totp = String(code % 1000000).padStart(6, '0');
+    if (totp === String(inputCode).padStart(6, '0')) return true;
+  }
+  return false;
+}
+
+// ===================================================
+// API GOOGLE SHEETS
+// ===================================================
+async function apiCall(action, data = {}) {
+  const params = new URLSearchParams({ action, ...data });
+  const res = await fetch(CONFIG.GOOGLE_SCRIPT_URL + '?' + params.toString());
+  return res.json();
+}
+
+async function apiPost(action, data = {}) {
+  const res = await fetch(CONFIG.GOOGLE_SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({ action, ...data }),
+  });
+  return res.json();
+}
+
+// ===================================================
+// LOGIN EMPLEADO
+// ===================================================
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const totpCode = document.getElementById('login-totp').value.trim();
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+
+  if (!username || !totpCode) {
+    showError(errEl, 'Completa todos los campos.');
+    return;
+  }
+
+  if (!EMPLOYEES[username]) {
+    showError(errEl, 'Usuario no encontrado. Verifica el formato: Nombre.Apellido');
+    return;
+  }
+
+  showLoader();
+
+  try {
+    // Obtener o crear el secret TOTP desde Google Sheets
+    const res = await apiCall('getSecret', { username });
+
+    if (res.status === 'error') {
+      hideLoader();
+      showError(errEl, 'Error de conexión con el servidor.');
+      return;
+    }
+
+    const secret = res.secret;
+    const isNew = res.isNew;
+
+    const valid = await verifyTOTP(secret, totpCode);
+    hideLoader();
+
+    if (!valid) {
+      showError(errEl, 'Código de Google Authenticator incorrecto o expirado.');
+      return;
+    }
+
+    currentUser = { username, ...EMPLOYEES[username], secret };
+
+    if (isNew) {
+      // Mostrar QR para configurar Authenticator
+      showQR(username, currentUser.nombre, secret);
+    } else {
+      goToEmployee();
+    }
+  } catch (e) {
+    hideLoader();
+    showError(errEl, 'Error de conexión. Verifica tu internet.');
+    console.error(e);
+  }
+}
+
+// ===================================================
+// QR SETUP
+// ===================================================
+function showQR(username, nombre, secret) {
+  document.getElementById('qr-name').textContent = nombre;
+  document.getElementById('qr-secret').textContent = secret;
+  
+  document.getElementById('qrcode').innerHTML = '';
+  const issuer = 'COMCESA';
+  const otpauth = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(username)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
+  
+  new QRCode(document.getElementById('qrcode'), {
+    text: otpauth,
+    width: 200,
+    height: 200,
+    colorDark: '#1B3A6B',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M,
+  });
+
+  showScreen('screen-qr');
+}
+
+function goToEmployee() {
+  setupEmployeePanel();
+  showScreen('screen-employee');
+  startSessionTimer();
+  startClock();
+  loadTodayStatus();
+}
+
+// ===================================================
+// EMPLOYEE PANEL
+// ===================================================
+function setupEmployeePanel() {
+  document.getElementById('emp-header-name').textContent = currentUser.nombre;
+  const now = new Date();
+  const day = now.getDay(); // 0=dom,5=vie,6=sab
+  const isViernes = day === 5;
+  const salida = isViernes ? currentUser.salida_v : currentUser.salida_lj;
+  document.getElementById('emp-header-schedule').textContent =
+    `Entrada: ${currentUser.entrada} | Salida: ${salida}`;
+}
+
+function startClock() {
+  if (clockInterval) clearInterval(clockInterval);
+  updateClock();
+  clockInterval = setInterval(updateClock, 1000);
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('emp-time').textContent = now.toLocaleTimeString('es-GT');
+  document.getElementById('emp-date').textContent = now.toLocaleDateString('es-GT', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+}
+
+async function loadTodayStatus() {
+  try {
+    const res = await apiCall('getTodayRecord', { username: currentUser.username });
+    updateEmployeeUI(res);
+  } catch (e) {
+    console.error('Error cargando estado:', e);
+  }
+}
+
+function updateEmployeeUI(record) {
+  const btnEntrada = document.getElementById('btn-entrada');
+  const btnSalida = document.getElementById('btn-salida');
+  const statusBadge = document.getElementById('emp-status');
+
+  btnEntrada.disabled = false;
+  btnSalida.disabled = true;
+  statusBadge.className = 'emp-status-badge badge-pending';
+  statusBadge.textContent = 'Sin marcar hoy';
+
+  if (record && record.entrada) {
+    btnEntrada.disabled = true;
+    btnSalida.disabled = false;
+    statusBadge.className = 'emp-status-badge badge-in';
+    statusBadge.textContent = `✅ Entrada marcada: ${record.entrada}`;
+  }
+
+  if (record && record.entrada && record.salida) {
+    btnEntrada.disabled = true;
+    btnSalida.disabled = true;
+    statusBadge.className = 'emp-status-badge badge-done';
+    statusBadge.textContent = `✓ Entrada: ${record.entrada}  |  Salida: ${record.salida}`;
+  }
+}
+
+// ===================================================
+// MARCAR ENTRADA / SALIDA
+// ===================================================
+async function marcarEntrada() {
+  const now = new Date();
+  const horaActual = now.getHours() * 60 + now.getMinutes();
+  const [h, m] = currentUser.entrada.split(':').map(Number);
+  const horaEntrada = h * 60 + m;
+  const diff = horaActual - horaEntrada; // positivo = tarde
+
+  if (diff > CONFIG.TOLERANCIA_ENTRADA) {
+    // Tarde → pedir justificación
+    pendingAction = 'entrada';
+    const minsTarde = diff;
+    document.getElementById('modal-just-icon').textContent = '⚠️';
+    document.getElementById('modal-just-title').textContent = 'Llegada tarde';
+    document.getElementById('modal-just-msg').textContent =
+      `Tu horario de entrada es ${currentUser.entrada}. Estás llegando ${minsTarde} minuto(s) tarde. Por favor justifica tu tardanza:`;
+    document.getElementById('modal-just-text').value = '';
+    showOverlay('modal-justificacion');
+  } else {
+    await ejecutarMarcado('entrada', '');
+  }
+}
+
+async function marcarSalida() {
+  const now = new Date();
+  const horaActual = now.getHours() * 60 + now.getMinutes();
+  const day = now.getDay();
+  const isViernes = day === 5;
+  const salidaStr = isViernes ? currentUser.salida_v : currentUser.salida_lj;
+  const [h, m] = salidaStr.split(':').map(Number);
+  const horaSalida = h * 60 + m;
+  const diff = horaSalida - horaActual; // positivo = anticipada
+
+  if (diff > CONFIG.TOLERANCIA_SALIDA) {
+    // Anticipada → pedir justificación
+    pendingAction = 'salida';
+    const minsAntes = diff;
+    document.getElementById('modal-just-icon').textContent = '🕐';
+    document.getElementById('modal-just-title').textContent = 'Salida anticipada';
+    document.getElementById('modal-just-msg').textContent =
+      `Tu horario de salida es ${salidaStr}. Faltan ${minsAntes} minuto(s). Por favor justifica tu salida anticipada:`;
+    document.getElementById('modal-just-text').value = '';
+    showOverlay('modal-justificacion');
+  } else {
+    await ejecutarMarcado('salida', '');
+  }
+}
+
+function cancelJustificacion() {
+  pendingAction = null;
+  hideOverlay('modal-justificacion');
+}
+
+async function confirmJustificacion() {
+  const texto = document.getElementById('modal-just-text').value.trim();
+  if (!texto || texto.length < 5) {
+    showToast('Debes escribir una justificación para continuar.', 'error');
+    document.getElementById('modal-just-text').focus();
+    return;
+  }
+  hideOverlay('modal-justificacion');
+  await ejecutarMarcado(pendingAction, texto);
+  pendingAction = null;
+}
+
+async function ejecutarMarcado(tipo, justificacion) {
+  showLoader();
+  try {
+    const now = new Date();
+    const hora = now.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const fecha = now.toLocaleDateString('es-GT');
+
+    const res = await apiPost('marcarAsistencia', {
+      username: currentUser.username,
+      nombre: currentUser.nombre,
+      tipo,
+      hora,
+      fecha,
+      justificacion,
+    });
+
+    hideLoader();
+
+    if (res.status === 'ok') {
+      showToast(
+        tipo === 'entrada' ? `✅ Entrada marcada: ${hora}` : `✅ Salida marcada: ${hora}`,
+        'success'
+      );
+      await loadTodayStatus();
+    } else {
+      showToast(res.message || 'Error al guardar. Intenta nuevamente.', 'error');
+    }
+  } catch (e) {
+    hideLoader();
+    showToast('Error de conexión con el servidor.', 'error');
+    console.error(e);
+  }
+}
+
+// ===================================================
+// SESSION TIMER
+// ===================================================
+function startSessionTimer() {
+  if (sessionTimer) clearInterval(sessionTimer);
+  sessionSeconds = CONFIG.SESSION_TIMEOUT;
+  updateSessionCountdown();
+  sessionTimer = setInterval(() => {
+    sessionSeconds--;
+    updateSessionCountdown();
+    if (sessionSeconds <= 0) {
+      clearInterval(sessionTimer);
+      showSessionExpired();
+    }
+  }, 1000);
+
+  // Reiniciar timer al detectar actividad
+  ['click', 'keydown', 'mousemove'].forEach(evt => {
+    document.addEventListener(evt, resetSessionTimer, { passive: true });
+  });
+}
+
+function resetSessionTimer() {
+  if (!currentUser) return;
+  sessionSeconds = CONFIG.SESSION_TIMEOUT;
+}
+
+function updateSessionCountdown() {
+  const min = Math.floor(sessionSeconds / 60);
+  const sec = sessionSeconds % 60;
+  const el = document.getElementById('session-countdown');
+  if (el) el.textContent = `${min}:${String(sec).padStart(2, '0')}`;
+}
+
+function showSessionExpired() {
+  document.getElementById('renew-totp').value = '';
+  document.getElementById('renew-error').style.display = 'none';
+  showOverlay('modal-session-expired');
+}
+
+async function renewSession() {
+  const code = document.getElementById('renew-totp').value.trim();
+  const errEl = document.getElementById('renew-error');
+  errEl.style.display = 'none';
+
+  if (!code || code.length !== 6) {
+    showError(errEl, 'Ingresa el código de 6 dígitos.');
+    return;
+  }
+
+  showLoader();
+  const valid = await verifyTOTP(currentUser.secret, code);
+  hideLoader();
+
+  if (valid) {
+    hideOverlay('modal-session-expired');
+    startSessionTimer();
+    showToast('Sesión renovada correctamente.', 'success');
+  } else {
+    showError(errEl, 'Código incorrecto. Verifica tu app Google Authenticator.');
+  }
+}
+
+function logout() {
+  currentUser = null;
+  if (sessionTimer) clearInterval(sessionTimer);
+  if (clockInterval) clearInterval(clockInterval);
+  hideOverlay('modal-session-expired');
+  ['click', 'keydown', 'mousemove'].forEach(evt => {
+    document.removeEventListener(evt, resetSessionTimer);
+  });
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-totp').value = '';
+  showScreen('screen-login');
+}
+
+// ===================================================
+// ADMIN LOGIN
+// ===================================================
+function showAdminLogin() {
+  document.getElementById('admin-user').value = '';
+  document.getElementById('admin-totp').value = '';
+  document.getElementById('admin-error').style.display = 'none';
+  showScreen('screen-admin-login');
+}
+
+async function doAdminLogin() {
+  const username = document.getElementById('admin-user').value.trim().toLowerCase();
+  const totpCode = document.getElementById('admin-totp').value.trim();
+  const errEl = document.getElementById('admin-error');
+  errEl.style.display = 'none';
+
+  if (!ADMINS[username]) {
+    showError(errEl, 'Usuario administrativo no encontrado.');
+    return;
+  }
+
+  showLoader();
+  try {
+    const res = await apiCall('getSecret', { username: 'admin_' + username });
+    const secret = res.secret;
+    const valid = await verifyTOTP(secret, totpCode);
+    hideLoader();
+
+    if (!valid) {
+      showError(errEl, 'Código de Google Authenticator incorrecto.');
+      return;
+    }
+
+    if (res.isNew) {
+      // Mostrar QR para admin
+      currentAdmin = { username, ...ADMINS[username], secret };
+      showQRAdmin(username, ADMINS[username].nombre, secret);
+      return;
+    }
+
+    currentAdmin = { username, ...ADMINS[username], secret };
+    showAdminPanel();
+
+  } catch (e) {
+    hideLoader();
+    showError(errEl, 'Error de conexión.');
+    console.error(e);
+  }
+}
+
+function showQRAdmin(username, nombre, secret) {
+  document.getElementById('qr-name').textContent = nombre + ' (Admin)';
+  document.getElementById('qr-secret').textContent = secret;
+  document.getElementById('qrcode').innerHTML = '';
+  
+  const issuer = 'COMCESA Admin';
+  const otpauth = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(username)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
+  new QRCode(document.getElementById('qrcode'), {
+    text: otpauth, width: 200, height: 200,
+    colorDark: '#1B3A6B', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M,
+  });
+
+  // Override the button to go to admin panel
+  document.querySelector('#screen-qr .btn-primary').onclick = () => showAdminPanel();
+  showScreen('screen-qr');
+}
+
+async function showAdminPanel() {
+  document.getElementById('admin-role-badge').textContent = currentAdmin.rol;
+  showScreen('screen-admin');
+  
+  // Set today as default filter
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('filter-from').value = today;
+  document.getElementById('filter-to').value = today;
+
+  await loadAdminRecords();
+}
+
+function adminLogout() {
+  currentAdmin = null;
+  document.getElementById('admin-user').value = '';
+  document.getElementById('admin-totp').value = '';
+  showScreen('screen-login');
+}
+
+// ===================================================
+// ADMIN DATA
+// ===================================================
+async function loadAdminRecords() {
+  showLoader();
+  try {
+    const from = document.getElementById('filter-from').value;
+    const to = document.getElementById('filter-to').value;
+    const res = await apiCall('getRecords', { from, to });
+    allRecords = res.records || [];
+    hideLoader();
+    renderTable(allRecords);
+    updateStats(allRecords);
+  } catch (e) {
+    hideLoader();
+    showToast('Error al cargar los registros.', 'error');
+    console.error(e);
+  }
+}
+
+function applyFilters() {
+  const nameFilter = document.getElementById('filter-name').value.toLowerCase().trim();
+  let filtered = allRecords;
+  if (nameFilter) {
+    filtered = filtered.filter(r => r.nombre && r.nombre.toLowerCase().includes(nameFilter));
+  }
+  renderTable(filtered);
+  updateStats(filtered);
+}
+
+function filterToday() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('filter-from').value = today;
+  document.getElementById('filter-to').value = today;
+  document.getElementById('filter-name').value = '';
+  loadAdminRecords();
+}
+
+function filterAll() {
+  const from = new Date();
+  from.setMonth(from.getMonth() - 3);
+  document.getElementById('filter-from').value = from.toISOString().split('T')[0];
+  document.getElementById('filter-to').value = new Date().toISOString().split('T')[0];
+  document.getElementById('filter-name').value = '';
+  loadAdminRecords();
+}
+
+function renderTable(records) {
+  const tbody = document.getElementById('table-body');
+  document.getElementById('records-count').textContent = `${records.length} registro(s)`;
+
+  if (!records.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="no-records"><div class="icon">📭</div><p>No hay registros en el período seleccionado.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = records.map(r => {
+    const estEntrada = r.estado_entrada || 'N/A';
+    const estSalida = r.estado_salida || '–';
+    const justif = r.justificacion || '–';
+
+    const tagEntrada = getTag(estEntrada);
+    const tagSalida = r.salida ? getTag(estSalida) : '<span class="tag tag-pendiente">Pendiente</span>';
+
+    return `
+      <tr>
+        <td><strong>${r.nombre || '–'}</strong></td>
+        <td>${r.fecha || '–'}</td>
+        <td>${r.entrada || '–'}</td>
+        <td>${tagEntrada}</td>
+        <td>${r.salida || '–'}</td>
+        <td>${tagSalida}</td>
+        <td style="max-width:200px; font-size:12px; color:var(--text-muted)">${justif}</td>
+      </tr>`;
+  }).join('');
+}
+
+function getTag(estado) {
+  const map = {
+    'OK': 'tag-ok', 'A tiempo': 'tag-ok',
+    'Tarde': 'tag-tarde', 'Tardanza': 'tag-tarde',
+    'Anticipada': 'tag-anticipada', 'Salida anticipada': 'tag-anticipada',
+    'Ausente': 'tag-ausente',
+  };
+  const cls = map[estado] || 'tag-pendiente';
+  return `<span class="tag ${cls}">${estado}</span>`;
+}
+
+function updateStats(records) {
+  const today = new Date().toLocaleDateString('es-GT');
+  const todayRecs = records.filter(r => r.fecha === today);
+  const presentes = todayRecs.filter(r => r.entrada).length;
+  const tardanzas = todayRecs.filter(r => r.estado_entrada === 'Tarde' || r.estado_entrada === 'Tardanza').length;
+  const ausentes = Object.keys(EMPLOYEES).length - presentes;
+
+  document.getElementById('stat-presentes').textContent = presentes;
+  document.getElementById('stat-tardanzas').textContent = tardanzas;
+  document.getElementById('stat-ausentes').textContent = Math.max(0, ausentes);
+}
+
+function exportExcel() {
+  // Exportar la data visible como CSV (Excel compatible)
+  const nameFilter = document.getElementById('filter-name').value.toLowerCase().trim();
+  let records = allRecords;
+  if (nameFilter) records = records.filter(r => r.nombre && r.nombre.toLowerCase().includes(nameFilter));
+
+  let csv = 'Empleado,Fecha,Hora Entrada,Estado Entrada,Hora Salida,Estado Salida,Justificación\n';
+  records.forEach(r => {
+    const justif = (r.justificacion || '').replace(/,/g, ';').replace(/\n/g, ' ');
+    csv += `"${r.nombre || ''}","${r.fecha || ''}","${r.entrada || ''}","${r.estado_entrada || ''}","${r.salida || ''}","${r.estado_salida || ''}","${justif}"\n`;
+  });
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const from = document.getElementById('filter-from').value;
+  const to = document.getElementById('filter-to').value;
+  a.download = `Asistencias_COMCESA_${from}_al_${to}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ Archivo exportado correctamente.', 'success');
+}
+
+// ===================================================
+// UI UTILITIES
+// ===================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showOverlay(id) { document.getElementById(id).classList.add('show'); }
+function hideOverlay(id) { document.getElementById(id).classList.remove('show'); }
+function showLoader() { document.getElementById('loader').classList.add('show'); }
+function hideLoader() { document.getElementById('loader').classList.remove('show'); }
+
+function showError(el, msg) {
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+let toastTimeout;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// Enter key handlers
+document.getElementById('login-totp').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('login-user').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('login-totp').focus(); });
+document.getElementById('admin-totp').addEventListener('keydown', e => { if (e.key === 'Enter') doAdminLogin(); });
+document.getElementById('renew-totp').addEventListener('keydown', e => { if (e.key === 'Enter') renewSession(); });
+</script>
+
+</body>
+</html>
